@@ -43,6 +43,7 @@ lifecycle:
       timeout: "2m"
     - name: "Sync brunoasm/my_claude_skills skills"
       command: >-
-        sbx skills add https://github.com/brunoasm/my_claude_skills.git
+        sbx skills add brunoasm/my_claude_skills
+        --skill grant-proposal-workflow,extract-from-pdfs,document-ocr
         --force --no-input
       timeout: "2m"
