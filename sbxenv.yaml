@@ -36,3 +36,8 @@ lifecycle:
         sbx skills add https://github.com/mattpocock/skills.git
         --force --no-input
       timeout: "2m"
+    - name: "Sync shared skills (host-side clone, uses host SSH keys)"
+      command: >-
+        sbx skills add https://github.com/huntdatacenter/sbx-skills.git
+        --force --no-input
+      timeout: "2m"
