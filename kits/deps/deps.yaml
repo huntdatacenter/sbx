@@ -1,0 +1,98 @@
+schemaVersion: "3"
+kind: mixin
+displayName: Internet openings and packages
+description: |
+  General internet openings and package installation.
+version: "1.0.0"
+
+capabilities:
+  # Which hosts the sandbox may reach.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      # Allowed openings only while the install commands below run.
+      install:
+        allow:
+          # Ubuntu package mirrors (ports.ubuntu.com serves arm64 / Apple Silicon).
+          - archive.ubuntu.com
+          - security.ubuntu.com
+          - ports.ubuntu.com
+          # uv installer script + the release binary it downloads
+          - astral.sh
+          - releases.astral.sh
+          # github
+          - github.com
+          - objects.githubusercontent.com
+          - release-assets.githubusercontent.com
+          # PyPI, for `uv tool install tox`
+          - pypi.org
+          - files.pythonhosted.org
+
+      # Allowed openings while Claude is working.
+      runtime:
+        allow:
+          # Ubuntu package mirrors (ports.ubuntu.com serves arm64 / Apple Silicon).
+          - archive.ubuntu.com
+          - security.ubuntu.com
+          - ports.ubuntu.com
+          - ntnu.no
+          - www.ntnu.no
+          - ntnu.edu
+          - www.ntnu.edu
+          - hpc.ntnu.no
+          - uio.no
+          - www.uio.no
+          - data.tsd.usit.no
+          - view.tsd.usit.no
+          - selfservice.tsd.usit.no
+          - nettskjema.no
+          - usit.uio.no
+          - docs.hdc.ntnu.no
+          - about.hdc.ntnu.no
+          - nortre.no
+          - www.nortre.no
+          - uib.no
+          - www.uib.no
+          - sigma2.no
+          - www.sigma2.no
+          - fhi.no
+          - www.fhi.no
+          - bbmri.no
+          - www.bbmri.no
+          - stolav.no
+          - www.stolav.no
+          - hemit.no
+          - www.hemit.no
+          - helse-mr.no
+          - www.helse-mr.no
+          - helse-midt.no
+          - www.helse-midt.no
+          - regjeringen.no
+          - www.regjeringen.no
+          - elixir.no
+          - www.elixir.no
+          - mcp.firecrawl.dev
+
+  # Commands to run inside the sandbox.
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      # Run once, when the sandbox is created.
+      install:
+        - description: System packages
+          command: apt-get update && apt-get install -y --no-install-recommends ncdu
+          user: "0" # root
+
+        - description: uv global installation
+          # Download to a file first so a failed download fails the step,
+          # then check that uv actually works.
+          command: >-
+            curl -LsSf https://astral.sh/uv/install.sh -o /tmp/uv-install.sh
+            && UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR=/usr/local/bin sh /tmp/uv-install.sh
+            && /usr/local/bin/uv --version
+          user: "0"
+          env: [HTTP_PROXY, HTTPS_PROXY]
+
+        - description: tox with uv
+          # Runs as the agent user, so tox lands in ~/.local/bin
+          command: /usr/local/bin/uv tool install tox --with tox-uv-bare
+          user: "1000"
+          env: [HTTP_PROXY, HTTPS_PROXY]

@@ -1,0 +1,81 @@
+schemaVersion: "3"
+kind: mixin
+displayName: render deps
+description: Tools that document render.sh scripts call (pandoc, XeLaTeX, LibreOffice, Ghostscript, uv for mermaid).
+version: "1.0.0"
+
+# Fonts are not installed here: the render skill installs its own bundled
+# fonts (skills/productivity/render/fonts) when it renders a document.
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          # Ubuntu package mirrors (ports.ubuntu.com serves arm64 / Apple Silicon).
+          - archive.ubuntu.com
+          - security.ubuntu.com
+          - ports.ubuntu.com
+          # pandoc .deb and uv-managed Python builds (GitHub releases)
+          - github.com
+          - objects.githubusercontent.com
+          - release-assets.githubusercontent.com
+          # uv installer
+          - astral.sh
+          - releases.astral.sh
+          # mermaidx + typst wheels, pre-fetched into the uv cache
+          - pypi.org
+          - files.pythonhosted.org
+      # render.sh runs mermaidx through `uvx`; documents may pin other
+      # versions than the ones pre-fetched below, so PyPI stays reachable.
+      runtime:
+        allow:
+          - pypi.org
+          - files.pythonhosted.org
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - description: TeX + LibreOffice + Ghostscript (see skills/productivity/render)
+          # texlive-xetex: xelatex + fontspec; latex-extra: titling, tocloft,
+          # mdframed, sectsty, ...; science: siunitx; pstricks: auto-pst-pdf.
+          # libreoffice impress/draw: slides/*.odp and slides/*.svg -> pdf;
+          # ghostscript: pdf -> png. Ends by checking every tool runs.
+          command: >-
+            apt-get update
+            && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+            ca-certificates curl fontconfig gzip
+            texlive-xetex texlive-latex-recommended texlive-latex-extra
+            texlive-fonts-recommended texlive-science texlive-pstricks lmodern
+            libreoffice-impress libreoffice-draw ghostscript
+            && rm -rf /var/lib/apt/lists/*
+            && xelatex --version >/dev/null && gs --version && fc-list >/dev/null
+            && libreoffice --version
+          user: "0" # root
+
+        - description: pandoc from upstream (render.sh needs >= 3.8 for --syntax-highlighting)
+          # Ubuntu 26.04 ships pandoc 3.7.
+          command: >-
+            arch="$(dpkg --print-architecture)"
+            && curl -fsSL -o /tmp/pandoc.deb
+            "https://github.com/jgm/pandoc/releases/download/3.10.1/pandoc-3.10.1-1-${arch}.deb"
+            && apt-get install -y /tmp/pandoc.deb && rm -f /tmp/pandoc.deb
+            && pandoc --version | head -n1
+          user: "0"
+          env: [HTTP_PROXY, HTTPS_PROXY]
+
+        - description: uv (skipped if another kit already installed it)
+          command: >-
+            command -v uv >/dev/null
+            || { curl -LsSf https://astral.sh/uv/install.sh -o /tmp/uv-install.sh
+            && UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR=/usr/local/bin sh /tmp/uv-install.sh; }
+            && uv --version
+          user: "0"
+          env: [HTTP_PROXY, HTTPS_PROXY]
+
+        - description: Pre-fetch mermaidx (the versions render.sh pins) into the agent's uv cache
+          command: >-
+            uvx -q --python 3.12 --from mermaidx==0.9.5 --with typst==0.15.0
+            python -c 'import mermaidx, typst'
+          user: "1000"
+          env: [HTTP_PROXY, HTTPS_PROXY]

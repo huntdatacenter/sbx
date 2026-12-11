@@ -1,0 +1,88 @@
+# Custom
+
+*.snap
+
+# Ansible-galaxy
+roles.galaxy/
+
+# keys
+*.key
+*.password
+
+# Certificates
+*.crt
+
+# other
+.DS_Store
+
+# tox
+.tox
+
+# Ansible
+*.retry
+
+# Vagrant
+.vagrant/
+*.vdi
+
+# vim
+*.swp
+
+# Archives
+*.7z
+*.jar
+*.rar
+*.zip
+*.gz
+*.tgz
+*.bzip
+*.bz2
+*.xz
+*.lzma
+*.cab
+
+# Packing-only formats
+*.iso
+*.tar
+
+# Package management formats
+*.dmg
+*.xpi
+*.gem
+*.egg
+*.deb
+*.rpm
+*.msi
+*.msm
+*.msp
+
+# Python
+__pycache__
+
+local.sbxenv.yaml
+
+# -- basically ignore everything except what we actually want to commit
+
+*
+
+!/.gitignore
+!/.agents/
+!/.agents/**/*
+!/.claude/
+!/.claude/settings.json
+!/.opencode/
+!/.opencode/**/*
+!/sbxenv.yaml
+!/kits/
+!/kits/**/*
+!/AGENTS.md
+!/CLAUDE.md
+!/.vscode/
+!/.vscode/**/*
+!/.gitlab/
+!/.gitlab/**/*
+!/.editorconfig
+
+
+
+

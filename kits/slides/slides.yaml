@@ -1,0 +1,32 @@
+schemaVersion: "3"
+kind: mixin
+displayName: slides deps
+description: Tools for the slides skill (pandoc, WeasyPrint, graphviz, matplotlib, poppler, fonts).
+version: "1.0.0"
+
+capabilities:
+  # Packages come from the Ubuntu archive only; nothing is needed at runtime.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - archive.ubuntu.com
+          - security.ubuntu.com
+          # ports.ubuntu.com serves arm64 / Apple Silicon
+          - ports.ubuntu.com
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - description: Slides toolchain (see skills/productivity/slides)
+          # pandoc: Markdown -> HTML; weasyprint: HTML -> PDF; graphviz: diagrams;
+          # python3-matplotlib: charts; poppler-utils: fit check + previews;
+          # fonts-liberation: the theme font. Ends by checking every tool runs.
+          command: >-
+            apt-get update
+            && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
+            pandoc weasyprint graphviz python3-matplotlib poppler-utils fonts-liberation libreoffice
+            && rm -rf /var/lib/apt/lists/*
+            && pandoc --version >/dev/null && weasyprint --version && dot -V
+            && python3 -c 'import matplotlib' && pdftotext -v
+          user: "0" # root

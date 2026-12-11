@@ -1,0 +1,38 @@
+schemaVersion: "1"
+
+# NOTE -- One sandbox per agent
+# - opencode: sbx env run
+# - claude: sbx env run --env-arg agent=claude
+args:
+  agent:
+    default: "opencode"
+    description: "Agent to run in the sandbox"
+    enum:
+      - "opencode"
+      - "claude"
+      - "shell"
+
+agent: "${{ env.args.agent }}"
+
+workspace: "."
+
+kits:
+  - "./kits/deps"
+  - "./kits/slides"
+  - "./kits/render"
+  # OpenCode -> NTNU IDUN; the kit skips its setup for any other agent.
+  - source: "./kits/ntnu-llm"
+    args:
+      agent: "${{ env.args.agent }}"
+
+sandboxOptions:
+  cpus: 2
+  memory: "4g"
+
+lifecycle:
+  initialize:
+    - name: "Sync shared skills (host-side clone, uses host SSH keys)"
+      command: >-
+        sbx skills add https://github.com/mattpocock/skills.git
+        --force --no-input
+      timeout: "2m"
